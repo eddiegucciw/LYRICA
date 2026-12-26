@@ -6,7 +6,7 @@ Done
 - Design tokens and amber/violet/cyan theme (`src/theme.css`)
 
 Remaining
-- Wordmark/emblem, splash screen, app icon
+- Wordmark, Android launcher icon and native splash (web icon and loading screen done)
 - Project duplicate, restore, sorting, richer cards
 - Settings, mobile navigation
 - Tailwind, versioned project schema, tests

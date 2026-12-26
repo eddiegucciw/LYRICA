@@ -1,0 +1,14 @@
+:root{--obsidian:#07070c;--violet:#8b5cff;--amber:#ffb020;--cyan:#22e0f0;--titanium:#d9dbe4;--glass:#14141fcc;--line:#2d2b3f;--glow-amber:0 0 24px #ffb02040;--ease:cubic-bezier(.2,.8,.2,1);color:var(--titanium)}
+.app{background:radial-gradient(ellipse at 75% 0,#21143d,transparent 45%),radial-gradient(ellipse at 10% 100%,#2b1c06,transparent 40%),var(--obsidian)}
+.sidebar{background:linear-gradient(180deg,#0e0d18,#08080e)}
+.logo{border-color:var(--amber);color:var(--amber);background:#ffb02014;box-shadow:var(--glow-amber)}
+.nav.active{border-color:#ffb02066;background:#ffb02014;color:var(--amber)}
+.overline,.mini-card b,.hero h1 i{color:var(--amber)}
+.hero,.project-card,.new-card,.left-panel,.preview-panel,.export-bar{background-color:var(--glass);border-color:var(--line)}
+.primary{background:linear-gradient(110deg,#ffc04a,#f08c00);border-color:#ffd27a;color:#1a1000;box-shadow:var(--glow-amber)}
+.outline,.save{border-color:#ffb02066}
+.tabs .chosen{color:var(--amber);border-color:var(--amber)}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.project-card,.new-card,.primary,.outline{transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
+.project-card:hover,.new-card:hover{transform:translateY(-3px);border-color:#ffb02088;box-shadow:var(--glow-amber)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

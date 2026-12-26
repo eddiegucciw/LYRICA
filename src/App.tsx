@@ -35,6 +35,31 @@ const fresh = (name = 'Untitled project'): Project => ({
 const fmt = (n: number) =>
   `${Math.floor(n / 60).toString().padStart(2, '0')}:${Math.floor(n % 60).toString().padStart(2, '0')}`;
 
+function keepTimings(old: Word[], next: Word[]): Word[] {
+  const even = old.every(w => Math.abs((w.end - w.start) - (old[0].end - old[0].start)) < 0.001);
+  if (even) return next;
+
+  let a = 0;
+  while (a < old.length && a < next.length && old[a].text === next[a].text) a++;
+  let b = 0;
+  while (b < old.length - a && b < next.length - a &&
+    old[old.length - 1 - b].text === next[next.length - 1 - b].text) b++;
+
+  const mid = next.slice(a, next.length - b);
+  const oldMid = old.slice(a, old.length - b);
+  const from = old[a - 1]?.end ?? 0;
+  const to = old[old.length - b]?.start ?? from;
+  const step = to > from ? (to - from) / (mid.length || 1) : 0.35;
+
+  return [
+    ...old.slice(0, a),
+    ...mid.map((w, i) => mid.length === oldMid.length
+      ? { ...oldMid[i], text: w.text }
+      : { text: w.text, start: from + i * step, end: from + (i + 1) * step }),
+    ...old.slice(old.length - b)
+  ];
+}
+
 export default function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
@@ -113,6 +138,13 @@ export default function App() {
     if (audioUrl) URL.revokeObjectURL(audioUrl);
 
     setAudioUrl(p.audio ? URL.createObjectURL(p.audio) : '');
+
+    if (p.audio) {
+      decodeAudio(new File([p.audio], p.audioName)).then(buffer => {
+        setWave(waveformData(buffer));
+        setEnergy(analyseEnergy(buffer));
+      }).catch(() => setMessage('Could not rebuild the waveform.'));
+    }
   }
 
   async function remove(id: string) {
@@ -174,7 +206,7 @@ export default function App() {
 
     setHistory(h => [...h.slice(-30), project.words]);
     setFuture([]);
-    setProject({ ...project, lyrics: value, words });
+    setProject({ ...project, lyrics: value, words: keepTimings(project.words, words) });
   }
 
   function updateWord(i: number, key: keyof Word, value: string | number) {

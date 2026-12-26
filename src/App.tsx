@@ -64,6 +64,7 @@ export default function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('updated');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [audioUrl, setAudioUrl] = useState('');
@@ -107,10 +108,10 @@ export default function App() {
   }, [audioUrl]);
 
   const filtered = useMemo(
-    () => projects.filter(p =>
-      (p.name + ' ' + p.artist).toLowerCase().includes(query.toLowerCase())
-    ),
-    [projects, query]
+    () => projects
+      .filter(p => (p.name + ' ' + p.artist).toLowerCase().includes(query.toLowerCase()))
+      .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : b.updated - a.updated),
+    [projects, query, sort]
   );
 
   async function refresh() {
@@ -144,6 +145,15 @@ export default function App() {
         setWave(waveformData(buffer));
         setEnergy(analyseEnergy(buffer));
       }).catch(() => setMessage('Could not rebuild the waveform.'));
+    }
+  }
+
+  async function duplicate(p: Project) {
+    try {
+      await saveProject({ ...p, id: crypto.randomUUID(), name: `${p.name} copy` });
+      await refresh();
+    } catch {
+      setMessage('Could not duplicate project. Check device storage.');
     }
   }
 
@@ -369,6 +379,10 @@ export default function App() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
+              <select aria-label="Sort projects" value={sort} onChange={e => setSort(e.target.value)}>
+                <option value="updated">Newest</option>
+                <option value="name">Name</option>
+              </select>
             </div>
 
             <div className="cards">
@@ -390,6 +404,8 @@ export default function App() {
                       <b>{p.name}</b>
                       <small>{p.artist || 'No artist set'}</small>
                     </div>
+
+                    <button className="tiny" onClick={() => duplicate(p)}>Copy</button>
 
                     <button
                       className="icon"

@@ -32,6 +32,8 @@ const fresh = (name = 'Untitled project'): Project => ({
   updated: Date.now()
 });
 
+type Stored = Project & { deletedAt?: number };
+
 const fmt = (n: number) =>
   `${Math.floor(n / 60).toString().padStart(2, '0')}:${Math.floor(n % 60).toString().padStart(2, '0')}`;
 
@@ -61,7 +63,8 @@ function keepTimings(old: Word[], next: Word[]): Word[] {
 }
 
 export default function App() {
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<Stored[]>([]);
+  const [trash, setTrash] = useState(false);
   const [project, setProject] = useState<Project | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('updated');
@@ -109,9 +112,11 @@ export default function App() {
 
   const filtered = useMemo(
     () => projects
+      
+      .filter(p => Boolean(p.deletedAt) === trash)
       .filter(p => (p.name + ' ' + p.artist).toLowerCase().includes(query.toLowerCase()))
       .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : b.updated - a.updated),
-    [projects, query, sort]
+    [projects, query, sort, trash]
   );
 
   async function refresh() {
@@ -154,6 +159,16 @@ export default function App() {
       await refresh();
     } catch {
       setMessage('Could not duplicate project. Check device storage.');
+    }
+  }
+
+  async function setDeleted(p: Stored, deleted: boolean) {
+    try {
+      await saveProject({ ...p, deletedAt: deleted ? Date.now() : undefined } as Stored);
+      await refresh();
+      setMessage(deleted ? 'Moved to Trash.' : 'Project restored.');
+    } catch {
+      setMessage('Could not update project. Check device storage.');
     }
   }
 
@@ -364,7 +379,7 @@ export default function App() {
             <div className="section-title">
               <div>
                 <small className="overline">YOUR CREATIVE UNIVERSE</small>
-                <h2>Projects <sup>{projects.length.toString().padStart(2, '0')}</sup></h2>
+                <h2>Projects <sup>{projects.filter(p => !p.deletedAt).length.toString().padStart(2, '0')}</sup></h2>
               </div>
 
               <button className="outline" onClick={create}>
@@ -383,6 +398,9 @@ export default function App() {
                 <option value="updated">Newest</option>
                 <option value="name">Name</option>
               </select>
+              <button className="tiny" onClick={() => setTrash(t => !t)}>
+                {trash ? 'Back' : 'Trash'}
+              </button>
             </div>
 
             <div className="cards">
@@ -394,9 +412,9 @@ export default function App() {
 
               {filtered.map((p, i) => (
                 <article className="project-card" key={p.id}>
-                  <button className={`cover c${i % 3}`} onClick={() => open(p)}>
+                  <button className={`cover c${i % 3}`} disabled={trash} onClick={() => open(p)}>
                     <AudioWaveform />
-                    <span>OPEN PROJECT ↗</span>
+                    <span>{trash ? 'IN TRASH' : 'OPEN PROJECT ↗'}</span>
                   </button>
 
                   <div className="card-row">
@@ -405,11 +423,13 @@ export default function App() {
                       <small>{p.artist || 'No artist set'}</small>
                     </div>
 
-                    <button className="tiny" onClick={() => duplicate(p)}>Copy</button>
+                    <button className="tiny" onClick={() => trash ? setDeleted(p, false) : duplicate(p)}>
+                      {trash ? 'Restore' : 'Copy'}
+                    </button>
 
                     <button
                       className="icon"
-                      onClick={() => remove(p.id)}
+                      onClick={() => trash ? remove(p.id) : setDeleted(p, true)}
                       aria-label="Delete project"
                     >
                       <Trash2 size={16} />
@@ -424,7 +444,7 @@ export default function App() {
             </div>
 
             {!filtered.length && (
-              <p className="empty">No projects yet. Create one to begin.</p>
+              <p className="empty">{trash ? 'Trash is empty.' : 'No projects yet. Create one to begin.'}</p>
             )}
           </section>
         ) : (
